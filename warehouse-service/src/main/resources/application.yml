@@ -1,0 +1,14 @@
+spring:
+  application:
+    name: warehouse-service
+  main:
+    web-application-type: none
+    banner-mode: off
+
+warehouse:
+  id: warehouse-1
+  sensors:
+    TEMPERATURE:
+      port: 3344
+    HUMIDITY:
+      port: 3355
