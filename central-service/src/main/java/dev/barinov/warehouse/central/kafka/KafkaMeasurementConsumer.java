@@ -1,6 +1,9 @@
 package dev.barinov.warehouse.central.kafka;
 
+import dev.barinov.warehouse.central.alarm.AlarmEvaluator;
 import dev.barinov.warehouse.central.config.CentralProperties;
+import dev.barinov.warehouse.common.Measurement;
+import dev.barinov.warehouse.common.SensorType;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
@@ -12,6 +15,7 @@ import reactor.core.Disposable;
 import reactor.kafka.receiver.KafkaReceiver;
 import reactor.kafka.receiver.ReceiverOptions;
 
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -22,10 +26,12 @@ public class KafkaMeasurementConsumer {
     private static final Logger log = LoggerFactory.getLogger(KafkaMeasurementConsumer.class);
 
     private final CentralProperties properties;
+    private final AlarmEvaluator evaluator;
     private Disposable subscription;
 
-    public KafkaMeasurementConsumer(CentralProperties properties) {
+    public KafkaMeasurementConsumer(CentralProperties properties, AlarmEvaluator evaluator) {
         this.properties = properties;
+        this.evaluator = evaluator;
     }
 
     @PostConstruct
@@ -45,12 +51,23 @@ public class KafkaMeasurementConsumer {
         subscription = KafkaReceiver.create(options)
                 .receive()
                 .doOnNext(r -> {
-                    log.info("got measurement: {}", r.value());
-                    r.receiverOffset().acknowledge();
+                    try {
+                        evaluator.evaluate(parse(r.value()));
+                    } catch (RuntimeException e) {
+                        log.warn("skip bad payload: {}", r.value(), e);
+                    } finally {
+                        r.receiverOffset().acknowledge();
+                    }
                 })
                 .subscribe();
 
         log.info("subscribed to {}", properties.kafka().topic());
+    }
+
+    private static Measurement parse(String s) {
+        String[] p = s.split(";", -1);
+        return new Measurement(p[0], p[1], SensorType.valueOf(p[2]),
+                Double.parseDouble(p[3]), Instant.parse(p[4]));
     }
 
     @PreDestroy
