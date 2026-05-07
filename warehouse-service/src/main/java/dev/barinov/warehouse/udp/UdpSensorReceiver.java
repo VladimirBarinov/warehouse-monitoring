@@ -1,5 +1,8 @@
 package dev.barinov.warehouse.udp;
 
+import dev.barinov.warehouse.common.Measurement;
+import dev.barinov.warehouse.common.MeasurementParser;
+import dev.barinov.warehouse.common.RawMeasurement;
 import dev.barinov.warehouse.common.SensorType;
 import dev.barinov.warehouse.config.WarehouseProperties;
 import jakarta.annotation.PostConstruct;
@@ -7,13 +10,16 @@ import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
+import reactor.core.publisher.Sinks;
 import reactor.netty.Connection;
 import reactor.netty.udp.UdpServer;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 @Component
 public class UdpSensorReceiver {
@@ -21,10 +27,16 @@ public class UdpSensorReceiver {
     private static final Logger log = LoggerFactory.getLogger(UdpSensorReceiver.class);
 
     private final WarehouseProperties properties;
+    private final MeasurementParser parser;
+    private final Sinks.Many<Measurement> sink;
     private final List<Connection> connections = new ArrayList<>();
 
-    public UdpSensorReceiver(WarehouseProperties properties) {
+    public UdpSensorReceiver(WarehouseProperties properties,
+                             MeasurementParser parser,
+                             Sinks.Many<Measurement> sink) {
         this.properties = properties;
+        this.parser = parser;
+        this.sink = sink;
     }
 
     @PostConstruct
@@ -35,7 +47,7 @@ public class UdpSensorReceiver {
                     .port(sensor.port())
                     .handle((in, out) -> in.receive()
                             .asString(StandardCharsets.UTF_8)
-                            .doOnNext(p -> log.info("got {} datagram: {}", type, p))
+                            .doOnNext(p -> ingest(type, p))
                             .then())
                     .bindNow(Duration.ofSeconds(5));
             connections.add(c);
@@ -46,5 +58,24 @@ public class UdpSensorReceiver {
     @PreDestroy
     public void stop() {
         connections.forEach(c -> c.disposeNow(Duration.ofSeconds(2)));
+    }
+
+    void ingest(SensorType type, String payload) {
+        Optional<RawMeasurement> raw = parser.parse(payload == null ? "" : payload.trim());
+        if (raw.isEmpty()) {
+            log.warn("malformed {} datagram: '{}'", type, payload);
+            return;
+        }
+        Measurement m = new Measurement(
+                properties.id(),
+                raw.get().sensorId(),
+                type,
+                raw.get().value(),
+                Instant.now()
+        );
+        Sinks.EmitResult r = sink.tryEmitNext(m);
+        if (r.isFailure()) {
+            log.warn("dropped {} ({})", m, r);
+        }
     }
 }
