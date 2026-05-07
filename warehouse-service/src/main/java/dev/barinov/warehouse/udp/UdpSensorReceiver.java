@@ -11,6 +11,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Sinks;
+import reactor.core.publisher.Sinks.EmitFailureHandler;
 import reactor.netty.Connection;
 import reactor.netty.udp.UdpServer;
 
@@ -73,9 +74,13 @@ public class UdpSensorReceiver {
                 raw.get().value(),
                 Instant.now()
         );
-        Sinks.EmitResult r = sink.tryEmitNext(m);
-        if (r.isFailure()) {
-            log.warn("dropped {} ({})", m, r);
+        // два UDP eventloop'а пишут в один Sink одновременно -> tryEmitNext
+        // время от времени даёт FAIL_NON_SERIALIZED и сообщение теряется.
+        // busyLooping ретраит до выхода из конфликта.
+        try {
+            sink.emitNext(m, EmitFailureHandler.busyLooping(Duration.ofMillis(100)));
+        } catch (Sinks.EmissionException e) {
+            log.warn("dropped {} after retries", m, e);
         }
     }
 }
