@@ -26,7 +26,7 @@ public class AlarmEvaluator {
             log.warn("no threshold for {} (sensor={})", m.type(), m.sensorId());
             return;
         }
-        if (m.value() >= t) {
+        if (m.value() > t) {
             log.warn("ALARM warehouse={} sensor={} type={} value={} threshold={} at={}",
                     m.warehouseId(), m.sensorId(), m.type(), m.value(), t, m.timestamp());
         } else {
