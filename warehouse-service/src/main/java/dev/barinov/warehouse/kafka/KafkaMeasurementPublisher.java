@@ -1,6 +1,7 @@
 package dev.barinov.warehouse.kafka;
 
 import dev.barinov.warehouse.common.Measurement;
+import dev.barinov.warehouse.common.MeasurementCodec;
 import dev.barinov.warehouse.config.WarehouseProperties;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
@@ -53,12 +54,10 @@ public class KafkaMeasurementPublisher {
     }
 
     private Mono<Void> publish(Measurement m) {
-        String value = m.warehouseId() + ";" + m.sensorId() + ";"
-                + m.type() + ";" + m.value() + ";" + m.timestamp();
         var record = new ProducerRecord<String, String>(
                 properties.kafka().topic(),
                 m.warehouseId() + ":" + m.sensorId(),
-                value
+                MeasurementCodec.encode(m)
         );
         return sender.send(Mono.just(SenderRecord.create(record, m.sensorId())))
                 .doOnNext(r -> {
