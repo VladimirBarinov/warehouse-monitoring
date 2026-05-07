@@ -7,6 +7,9 @@ spring:
 
 warehouse:
   id: warehouse-1
+  kafka:
+    bootstrap-servers: localhost:9092
+    topic: measurements
   sensors:
     TEMPERATURE:
       port: 3344
