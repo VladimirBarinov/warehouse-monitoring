@@ -9,6 +9,8 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import reactor.core.publisher.Sinks;
 
+import java.time.Clock;
+
 @SpringBootApplication
 @EnableConfigurationProperties(WarehouseProperties.class)
 public class WarehouseApplication {
@@ -25,5 +27,10 @@ public class WarehouseApplication {
     @Bean
     Sinks.Many<Measurement> measurementSink() {
         return Sinks.many().multicast().onBackpressureBuffer();
+    }
+
+    @Bean
+    Clock systemClock() {
+        return Clock.systemUTC();
     }
 }

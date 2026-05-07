@@ -16,8 +16,8 @@ import reactor.netty.Connection;
 import reactor.netty.udp.UdpServer;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -30,14 +30,17 @@ public class UdpSensorReceiver {
     private final WarehouseProperties properties;
     private final MeasurementParser parser;
     private final Sinks.Many<Measurement> sink;
+    private final Clock clock;
     private final List<Connection> connections = new ArrayList<>();
 
     public UdpSensorReceiver(WarehouseProperties properties,
                              MeasurementParser parser,
-                             Sinks.Many<Measurement> sink) {
+                             Sinks.Many<Measurement> sink,
+                             Clock clock) {
         this.properties = properties;
         this.parser = parser;
         this.sink = sink;
+        this.clock = clock;
     }
 
     @PostConstruct
@@ -72,7 +75,7 @@ public class UdpSensorReceiver {
                 raw.get().sensorId(),
                 type,
                 raw.get().value(),
-                Instant.now()
+                clock.instant()
         );
         // два UDP eventloop'а пишут в один Sink одновременно -> tryEmitNext
         // время от времени даёт FAIL_NON_SERIALIZED и сообщение теряется.
