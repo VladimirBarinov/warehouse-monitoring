@@ -1,0 +1,15 @@
+spring:
+  application:
+    name: central-service
+  main:
+    web-application-type: none
+    banner-mode: off
+
+central:
+  kafka:
+    bootstrap-servers: localhost:9092
+    topic: measurements
+    group-id: central-monitoring
+  thresholds:
+    TEMPERATURE: 35.0
+    HUMIDITY: 50.0
