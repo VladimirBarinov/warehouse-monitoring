@@ -31,7 +31,7 @@ public class UdpSensorReceiver {
     public void start() {
         properties.sensors().forEach((type, sensor) -> {
             Connection c = UdpServer.create()
-                    .host("localhost")
+                    .host("0.0.0.0")
                     .port(sensor.port())
                     .handle((in, out) -> in.receive()
                             .asString(StandardCharsets.UTF_8)
