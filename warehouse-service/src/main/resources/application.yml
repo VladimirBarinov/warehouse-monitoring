@@ -16,3 +16,10 @@ warehouse:
       port: 3344
     HUMIDITY:
       port: 3355
+
+logging:
+  level:
+    root: INFO
+    dev.barinov: INFO
+    reactor.netty: WARN
+    org.apache.kafka: WARN

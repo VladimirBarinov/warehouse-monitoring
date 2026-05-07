@@ -14,3 +14,9 @@ central:
   thresholds:
     TEMPERATURE: 35.0
     HUMIDITY: 50.0
+
+logging:
+  level:
+    root: INFO
+    dev.barinov: INFO
+    org.apache.kafka: WARN
