@@ -86,7 +86,7 @@ class AlarmEvaluatorTest {
 
     private static CentralProperties props(Map<SensorType, Double> thresholds) {
         return new CentralProperties(
-                new CentralProperties.Kafka("localhost:9092", "measurements", "g"),
+                new CentralProperties.Kafka("localhost:9092", "measurements", "g", null),
                 thresholds
         );
     }
